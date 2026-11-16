@@ -101,6 +101,7 @@
       "annotate-export-failed": "Failed to build the annotated image",
       "choose-display": "Choose display",
       "confirm-region": "{copy} to copy · {save} to save · Enter or Space for defaults · {cancel} to cancel · Drag to reselect",
+      "confirm-region-space": "{copy} to copy · {save} to save · Enter for defaults · {cancel} to cancel · Drag to reselect · Hold Space to move",
       "fullscreen": "Full screen",
       "overlay-alloc-failed": "Could not display the screenshot overlay (GPU out of video memory?)",
       "region": "Select region"
@@ -843,7 +844,8 @@
         "objects": "Objects",
         "people": "People",
         "symbols": "Symbols",
-        "travel": "Travel"
+        "travel": "Travel",
+        "unicode": "Unicode"
       },
       "recently-used": "Recently Used"
     },
@@ -1181,7 +1183,9 @@
         "unset-placeholder": "Click to bind…"
       },
       "list": {
-        "add-entry-placeholder": "Add entry…"
+        "add-entry": "Add entry",
+        "add-entry-placeholder": "Add entry…",
+        "drag": "Reorder"
       },
       "path-browse": {
         "file-title": "Choose file",
@@ -1700,6 +1704,7 @@
           "ctrl": "Ctrl",
           "none": "None",
           "shift": "Shift",
+          "space": "Space",
           "super": "Super"
         }
       },
@@ -1745,6 +1750,7 @@
         "window-switcher-style": {
           "carousel": "Carousel",
           "compact": "Compact",
+          "grid": "Grid",
           "icons": "Icons Only"
         }
       },
@@ -3258,6 +3264,18 @@
           "description": "Play a sound when the charger connects or disconnects",
           "label": "Power Sounds"
         },
+        "scheduled-brightness": {
+          "description": "Enable automatic brightness changes based on sunrise/sunset schedule",
+          "label": "Scheduled Brightness"
+        },
+        "scheduled-day-brightness": {
+          "description": "Target brightness level during the day",
+          "label": "Day Brightness"
+        },
+        "scheduled-night-brightness": {
+          "description": "Target brightness level at night",
+          "label": "Night Brightness"
+        },
         "screenshot-sounds": {
           "description": "Play a sound on screenshot capture",
           "label": "Screenshot Sounds"
@@ -3742,7 +3760,7 @@
           "label": "Region Dim Opacity"
         },
         "screenshot-region-modifier": {
-          "description": "Modifier to move or resize a selected region: left-drag to move, right-drag to resize from the outer thirds (corners resize both axes). None (default) keeps the plain drag-to-adjust behavior",
+          "description": "Modifier to move or resize a selected region: left-drag to move, right-drag to resize from the outer thirds (corners resize both axes). None (default) keeps the plain drag-to-adjust behavior. With Space, only Enter confirms the region",
           "label": "Move/Resize Modifier"
         },
         "screenshot-remember-last-region": {
@@ -3831,7 +3849,7 @@
           "label": "Show Window Count"
         },
         "window-switcher-style": {
-          "description": "Choose the preview carousel, compact preview strip, or icons-only grid",
+          "description": "Choose the preview carousel, compact preview strip, preview grid, or icons-only grid",
           "label": "Switcher Style"
         }
       },
@@ -4917,7 +4935,7 @@
           "label": "Interactive"
         },
         "interface": {
-          "description": "Network interface to monitor; leave empty to use the total across all interfaces",
+          "description": "Network interface to monitor; leave empty to use the total across physical interfaces",
           "label": "Interface"
         },
         "item-spacing": {

@@ -114,6 +114,8 @@ palette_source = "builtin"
 builtin_palette = "Noctalia"
 ```
 
+Image `path` values may start with `~/`. They may also reference environment variables as `$NAME` or `${NAME}`, read from the environment Noctalia was started with; an unset variable expands to nothing. xdg-user-dirs names such as `XDG_PICTURES_DIR` live in `~/.config/user-dirs.dirs` and are usually not exported, so prefer `~/Pictures/...` unless you set the variable yourself (for example in your compositor's environment, as an absolute path). Paths are expanded when the config loads and kept as written when the panel saves favorites; images starred in the panel are saved with absolute paths.
+
 The **Theme** and **Colors** row is always available under the toolbar. When no favorited image is selected, those controls persist a live global theme override, the same as changing theme mode or palette source in Settings. When the selected image is already a favorite, adjusting the controls also saves the favorite preset and re-applies that wallpaper with the updated settings.
 
 Starring an image wallpaper bookmarks the path only, except when that image is the wallpaper currently applied to the selected monitor: the favorite is saved with the active `theme_mode`, `palette_source`, and palette selection so re-applying it restores the look you already have. Declarative `color:#RRGGBB` favorites use the same stored theme fields when present. Clicking a favorite applies the wallpaper together with its stored theme settings; a favorite without `theme_mode` or `palette_source` leaves the current theme mode or palette unchanged.
