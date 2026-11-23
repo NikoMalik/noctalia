@@ -381,6 +381,8 @@ foreach _p : [
     'protocols/wlr-screencopy-unstable-v1.xml'],
   ['wlr-output-management-unstable-v1',
     'protocols/wlr-output-management-unstable-v1.xml'],
+  ['wlr-output-power-management-unstable-v1',
+    'protocols/wlr-output-power-management-unstable-v1.xml'],
 ]
   _name = _p[0]
   _xml  = _p[1]
@@ -857,7 +859,6 @@ _noctalia_sources = files(
   'src/system/dependency_service.cpp',
   'src/system/v4l2_camera.cpp',
   'src/system/directory_scanner.cpp',
-  'src/system/file_watcher.cpp',
   'src/system/process.cpp',
   'src/system/desktop_entry.cpp',
   'src/system/freedesktop_key_file.cpp',
@@ -913,6 +914,7 @@ _noctalia_sources = files(
   'src/compositors/compositor_detect.cpp',
   'src/compositors/compositor_event_subscriptions.cpp',
   'src/compositors/compositor_runtime.cpp',
+  'src/compositors/unix_socket.cpp',
   'src/compositors/dwl/dwl_workspace_backend.cpp',
   'src/compositors/ext_workspace/ext_workspace_output_backend.cpp',
   'src/compositors/ext_workspace/ext_workspace_backend.cpp',
@@ -955,6 +957,7 @@ _noctalia_sources = files(
   'src/shell/wayland/compositor_globals.cpp',
   'src/shell/wayland/foreign_toplevels.cpp',
   'src/shell/wayland/output_management_globals.cpp',
+  'src/shell/wayland/output_power_globals.cpp',
   'src/shell/wayland/background_effect_globals.cpp',
   'src/shell/wayland/layer_shell.cpp',
   'src/shell/wayland/layer_surface.cpp',
@@ -1236,6 +1239,7 @@ if build_tests
     'bluetooth_uuid_names',
     'button_layout',
     'caldav_client',
+    'calendar_cache',
     'calendar_cache_permissions',
     'calendar_credential_store',
     'calendar_discovery_state',
@@ -1345,6 +1349,7 @@ if build_tests
     'secret_store',
     'security_primitives',
     'settings_search',
+    'smart_auto_hide',
     'state_store',
     'surface_blur_region',
     'sway_ipc',

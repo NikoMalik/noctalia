@@ -32,7 +32,7 @@ popup_borders         = true            # draw outlines around popups and dropdo
 card_borders          = true            # draw outlines around section cards inside panels and settings
 show_close_buttons    = true            # show close buttons on shell surfaces (panels, toasts, popups, dialogs, Settings)
 popup_shadows         = true            # draw drop shadows behind popups and dropdowns
-font_family           = "sans-serif"    # Pango family string; Fontconfig handles fallback
+font_family           = ""              # empty = system font (GTK font-name), else sans-serif
 lang                  = ""              # empty = auto-detect; otherwise BCP-47 or POSIX locale
 time_format           = "{:%H:%M}"      # default time format for shell UI without its own setting
 date_format           = "%A, %x"        # default date format for shell UI without its own setting
@@ -156,7 +156,7 @@ prefix = "win"           # trigger word for windows (e.g. "/win")
 
 # Dmenu-style providers: a command emits newline-separated candidates that show up
 # in the launcher. A tab in a line splits it into title \t description. On activate,
-# `exec` runs with {selection} substituted; without `exec` the line is copied instead.
+# `exec` runs with {selection} substituted as one shell-quoted word; without `exec` the line is copied instead.
 [shell.launcher.dmenu.entry.ssh]
 command = "awk '/^Host /{print $2}' ~/.ssh/config"  # one candidate per stdout line
 exec    = "foot ssh {selection}"   # {selection} = the chosen line; run detached
@@ -238,7 +238,9 @@ Notes:
 
 - `circular_avatar` keeps the launcher and Control Center Home avatars circular by default. Disable it under **Settings → Shell → General → Circular Avatar**, or set `[shell].circular_avatar = false`, to follow the shell's corner roundness. Zero corner roundness gives square corners. Existing `control_center.circular_avatar` settings migrate to this key; update hand-maintained config files to use the new path.
 
-- `font_family` sets the primary Pango family for all shell text. Can be a concrete family like `Inter` or a generic like `sans-serif`.
+- `font_family` sets the primary Pango family for all shell text. Can be a concrete family like `Inter` or a generic like `sans-serif`. Leave it empty (the default) to follow the system font: the family from GNOME's `font-name` setting or `gtk-font-name` in `~/.config/gtk-3.0/settings.ini` (then `gtk-4.0`), as written by GNOME Settings or nwg-look, and Fontconfig's `sans-serif` when neither is set.
+
+- Shell text (bar, panels, notifications, lock screen) does not follow the system font size: body text is 14 px, and `[accessibility] font_scale` makes it larger or smaller. The Settings window is the exception: like other desktop apps, its text follows the size of the same system font (11 pt is about 14.7 px) and GNOME's Large Text (`text-scaling-factor`), multiplied by `font_scale`. Changes in GNOME Settings, nwg-look, `gsettings`, or a hand-edited `settings.ini` apply right away.
 
 - `time_format` and `date_format` are fallbacks for shell-owned displays such as the home tab, calendar tab, and lock screen. Widget-specific clock formats still use their own widget settings. See [Date format tokens](/noctalia/configuration/date-format-tokens/).
 
@@ -288,7 +290,7 @@ Notes:
 
 - `clipboard_confirm_clear_history`: when `true` (default), the clipboard panel asks before **Clear history** and before deleting an **unpinned** entry (trash in the preview, or double-click a row). When `false`, those actions apply immediately: sidebar clear removes unpinned rows and keeps pins when any exist, or clears everything when nothing is pinned; unpinned single deletes are immediate. **Pinned** entries still require confirmation before delete. With confirmation enabled, the clear dialog only offers **Keep pinned** when both pinned and unpinned rows exist; if history is all pinned or all unpinned, the description matches that case. Toggle in **Settings → Shell → Clipboard**.
 
-- `clipboard_auto_paste`: `auto` = image entries use `Ctrl+V`, text entries use `Ctrl+Shift+V`; `off` = copy only, no automatic paste.
+- `clipboard_auto_paste`: `auto` = image entries use `Ctrl+V`, text entries use `Ctrl+Shift+V`; `off` = copy only, no automatic paste. Applies when an entry is activated (Enter or clicking the selected row); the preview's copy button always copies without pasting.
 
 - `clipboard_image_action_command`: when non-empty, image clipboard previews show an action button. Use `{path}` to receive a private plaintext export of the encrypted payload. Use `{stdin}` (expanded to `-`) or omit `{path}` to receive the image bytes on stdin, matching the v4 annotation tool behavior (`satty -f -`, `gradia`, etc.).
 
@@ -495,10 +497,12 @@ Global accessibility settings.
 ```toml
 [accessibility]
 ui_scale              = 1.0             # content scale for panels and non-bar shell UI
+font_scale            = 1.0             # text size multiplier for all shell text
 high_contrast         = false           # enable high contrast mode for visually impaired
 ```
 
 - `ui_scale` is completely separate from `bar.scale` and `[widget.*].scale`: bar scale settings only affect bar widget content; `ui_scale` covers the control center, launcher, clipboard, and other non-bar surfaces. Neither changes Wayland output / HiDPI buffer scale.
+- `font_scale` multiplies the size of all shell text, including the bar, panels, notifications, the lock screen, and the Settings window (which also follows the system font size), without changing icons or spacing. It applies on top of `ui_scale` and the bar's `font_scale`. Range `0.5`–`2.5`.
 - `high_contrast` increases visibility and contrast by ensuring pure black backgrounds and high visibility borders for visually impaired users. It forces the `pure_black_dark` override under the hood for dark themes.
 
 ---

@@ -40,6 +40,8 @@ end
 
 The available controls and their props (sizes are logical px, scaled with the surface). **Desktop widgets and panels share this vocabulary** - panels additionally use the interactive controls below (`ui.input`, `ui.select`, etc.).
 
+Style props go back to their defaults when left out on a later render, so a retained control does not keep a removed section's look. This covers `fill`, `radius`, `border`, `gap`, `padding`, `align`, `justify`, `clip`, and the `width`/`height`/`minWidth`/`minHeight` sizing of `ui.column`, `ui.row`, `ui.scroll`, `ui.dragSource`, and `ui.dropZone`; `fill`, `radius`, `border`, and `softness` on `ui.box`; `stickToBottom` on `ui.scroll`; `color` on `ui.separator`; `fill`, `track`, and `radius` on `ui.progress`; `color`/`color2` on `ui.graph`; and `frameVisible` on `ui.input`. Other props, such as `visible`, `opacity`, `flexGrow`, and `enabled`, keep their last value until set again.
+
 `ui.label` and `ui.glyph` inherit the host's text defaults when a prop is unset: in a bar widget they use the bar's (or widget's) `font_family`/`font_weight` and the widget `scale`, matching the imperative `barWidget.setText` look. There, labels without `color` also use the widget foreground and glyphs without `color` use the widget icon color; in panels and desktop widgets an unset `color` stays `on_surface`. An explicit `fontSize`/`size`/`fontWeight`/`fontFamily`/`color` prop overrides the default. In bar widgets, `ui.button` renders compact: it hugs its content instead of using the taller settings-panel control height (pass `width`/`height` or `controlSize` to size it explicitly).
 
 | Constructor            | Props                                                                                                                                                                                                                                                                                                        |
@@ -120,7 +122,7 @@ Every control also accepts `width`, `height`, `flexGrow`, `opacity`, `visible`, 
 
 - **Multiline input**: `ui.input` with `multiline = true` becomes a wrapping text area with vertical scrolling, Enter inserts a newline and `onSubmit` fires on **Ctrl+Enter** instead. Give it a `height` or `flexGrow` for the editing area; `multiline` and `password` are mutually exclusive. `submitOnEnter = true` flips the multiline bindings for chat composers: Enter fires `onSubmit`, Shift+Enter inserts the newline, and Ctrl+Enter still submits. Requires <PluginApiBadge feature="plugin-ui-props" />.
 
-- **Input frame**: `frameVisible = false` hides the input's native background and border while preserving text editing, selection, cursor, scrolling, and focus behavior. Use it when a parent surface provides the visual frame. The frame is visible by default; set `frameVisible = true` explicitly to restore it on a retained keyed input. Requires <PluginApiBadge feature="input-frame-visibility" />.
+- **Input frame**: `frameVisible = false` hides the input's native background and border while preserving text editing, selection, cursor, scrolling, and focus behavior. Use it when a parent surface provides the visual frame. The frame is visible by default; leaving the prop out on a later render restores it. Requires <PluginApiBadge feature="input-frame-visibility" />.
 
 - **Markdown**: `ui.markdown` renders its `text` prop (headings, lists, code blocks, tables) as a read-only block. The host re-parses only when `text` or the surface scale changes, so re-rendering a streaming tree with unchanged text is cheap. Requires <PluginApiBadge feature="plugin-ui-props" />.
 
@@ -284,7 +286,7 @@ Official defaults: `noctalia/example:panel` ships `floating` + `center`; `noctal
 
 ### Handling keys directly
 
-A panel that needs raw key presses declares the chords it wants in `capture_keys`. While the panel holds keyboard focus, a listed chord is delivered to a global `onKey(chord, pressed)` instead of being handled by the host, and `pressed` distinguishes press from release. This is what a stopwatch, a game, or any hold-to-act interaction needs.
+A panel that needs raw key presses declares the chords it wants in `capture_keys`. While the panel holds keyboard focus, a listed chord is delivered to a global `onKey(chord, pressed, repeated)` instead of being handled by the host, and `pressed` distinguishes press from release. Plugins declaring <PluginApiBadge feature="panel-capture-keys-repeat" /> also receive held-key repeats with `repeated = true`; earlier levels keep one press and one release. This is what a stopwatch, a game, or any hold-to-act interaction needs.
 
 ```toml
 [[panel]]
@@ -294,7 +296,7 @@ capture_keys = ["space", "ctrl+r"]
 ```
 
 ```lua
-function onKey(chord, pressed)
+function onKey(chord, pressed, repeated)
   if chord == "space" then
     if pressed then arm() else start() end
   elseif chord == "ctrl+r" and pressed then
@@ -313,7 +315,8 @@ Constraints worth knowing before designing around it:
 - **A captured chord outranks the shell navigation keybinds, inside that panel only.** Capture is checked before the keybind actions in [`[keybinds]`](/noctalia/configuration/shell/#keybinds) are applied, so `capture_keys = ["space"]` means space no longer triggers Validate on a focused control while that panel is up. Cancel is the one exception. Nothing changes for other panels or the rest of the shell.
 - **Capturing is declared, not decided.** The script runs off the main thread, so it cannot answer "did you consume this?" in time. Listing a chord *is* the decision to consume it. A chord you list but do not handle in `onKey` is left to the host rather than swallowed.
 - **`keyboard_focus` must not be `none`.** A panel that never takes focus never receives a key, so the combination is rejected at parse time.
-- **Key repeat is filtered.** Holding a captured chord produces one `onKey(chord, true)` and one `onKey(chord, false)`, not a stream of presses, so hold-to-act works as written.
+- **Key repeats follow the plugin API level.** Plugins declaring <PluginApiBadge feature="panel-capture-keys-repeat" /> receive repeated `onKey(chord, true, true)` calls while a captured key is held; earlier levels keep one press and one release. The initial press and release pass `false` as the third argument. At this level a held chord also gets a synthetic release when the panel closes or loses keyboard focus; earlier levels do not. Repeat delay and rate use the compositor system settings. Modifier chords follow the same rule.
+- **Busy scripts do not accumulate repeats.** Repeats waiting in the queue are grouped so only the latest one is kept; repeats may also be dropped if the runtime queue is full.
 - Super chords are rejected: those belong to the compositor.
 
 ```toml
