@@ -106,7 +106,15 @@ namespace {
     return ThumbnailTarget{.width = width, .height = height};
   }
 
-  std::string resolveWindowIconPath(const std::string& appId, IconResolver& iconResolver, int iconSize) {
+  std::string resolveWindowIconPath(
+      const std::string& appId, const std::string& customIconName, IconResolver& iconResolver, int iconSize
+  ) {
+    if (!customIconName.empty()) {
+      if (const std::string resolved = iconResolver.resolve(customIconName, iconSize); !resolved.empty()) {
+        return resolved;
+      }
+    }
+
     if (appId.empty()) {
       return {};
     }
@@ -143,15 +151,6 @@ namespace {
 
   float shellUiScale(const ConfigService* config) noexcept {
     return config != nullptr ? config->config().accessibility.uiScale : 1.0F;
-  }
-
-  const WaylandOutput* findOutput(const WaylandConnection& wayland, wl_output* output) {
-    for (const auto& entry : wayland.outputs()) {
-      if (entry.output == output) {
-        return &entry;
-      }
-    }
-    return nullptr;
   }
 
   std::uintptr_t wlrHandleForToplevel(const ToplevelInfo& info) noexcept {
@@ -317,7 +316,8 @@ namespace {
     entry.appId = info.appId.empty() ? appId : info.appId;
     entry.appLabel = resolveWindowAppLabel(entry.appId);
     entry.title = info.title.empty() ? entry.appLabel : info.title;
-    entry.iconPath = resolveWindowIconPath(entry.appId, iconResolver, iconSize);
+    entry.iconPath = resolveWindowIconPath(entry.appId, info.iconName, iconResolver, iconSize);
+    entry.iconPixels = info.iconPixels;
     return entry;
   }
 
@@ -343,7 +343,8 @@ namespace {
     entry.minimizeState = assignment.minimizeState;
     entry.appLabel = resolveWindowAppLabel(entry.appId);
     entry.title = !assignment.title.empty() ? assignment.title : entry.appLabel;
-    entry.iconPath = resolveWindowIconPath(entry.appId, iconResolver, iconSize);
+    entry.iconPath = resolveWindowIconPath(entry.appId, assignment.iconName, iconResolver, iconSize);
+    entry.iconPixels = assignment.iconPixels;
     entry.closeHandle = resolveCloseHandle(platform, entry.windowId, entry.appId, entry.title);
     entry.captureHandle = resolveCaptureHandle(platform.foreignToplevels(), entry.appId, entry.title);
     return entry;
@@ -752,7 +753,7 @@ void WindowSwitcher::onOutputChange() {
     return;
   }
   if (m_instance != nullptr && m_output != nullptr) {
-    const auto* out = findOutput(*m_wayland, m_output);
+    const auto* out = m_wayland->findOutputByWl(m_output);
     if (out == nullptr) {
       hide();
       return;
@@ -970,7 +971,7 @@ std::optional<ThumbnailTarget> WindowSwitcher::currentThumbnailTarget() const {
   if (m_wayland == nullptr) {
     return std::nullopt;
   }
-  const auto* output = findOutput(*m_wayland, m_output);
+  const auto* output = m_wayland->findOutputByWl(m_output);
   if (output == nullptr || !output->hasUsableGeometry()) {
     return std::nullopt;
   }
@@ -1082,13 +1083,15 @@ void WindowSwitcher::captureNextThumbnail() {
                 entry.thumbnailTargetWidth = target.width;
               }
             }
+          }
+          m_inFlightThumbnailKey.clear();
+          captureNextThumbnail();
+          if (m_active) {
             if (m_instance != nullptr) {
               m_instance->contentSyncPending = true;
             }
             requestSceneUpdate();
           }
-          m_inFlightThumbnailKey.clear();
-          captureNextThumbnail();
         }
     );
     return;
@@ -1294,6 +1297,14 @@ void WindowSwitcher::syncSelection(bool animate) {
 
   std::vector<CardTransition> transitions;
   transitions.reserve(m_instance->tiles.size());
+  std::unordered_set<std::string_view> pendingThumbnailKeys;
+  pendingThumbnailKeys.reserve(m_thumbnailQueue.size() + 1);
+  if (!m_inFlightThumbnailKey.empty()) {
+    pendingThumbnailKeys.insert(m_inFlightThumbnailKey);
+  }
+  for (const auto& request : m_thumbnailQueue) {
+    pendingThumbnailKeys.insert(request.windowKey);
+  }
   for (std::size_t windowIndex = 0; windowIndex < m_instance->tiles.size(); ++windowIndex) {
     WindowSwitcherTile* tile = m_instance->tiles[windowIndex];
     if (tile == nullptr) {
@@ -1311,8 +1322,8 @@ void WindowSwitcher::syncSelection(bool animate) {
 
     if (target.visible) {
       tile->bind(
-          renderer, m_windows[windowIndex], target.depth, target.showCaption, target.wideCaption, target.iconPlacement,
-          target.closePlacement
+          renderer, m_windows[windowIndex], pendingThumbnailKeys.contains(identityKeyForEntry(m_windows[windowIndex])),
+          target.depth, target.showCaption, target.wideCaption, target.iconPlacement, target.closePlacement
       );
       tile->setCardSize(target.width, target.height);
       tile->setZIndex(target.zIndex);
@@ -1719,7 +1730,7 @@ void WindowSwitcher::ensureSurface() {
   if (m_wayland == nullptr || m_renderContext == nullptr || m_output == nullptr) {
     return;
   }
-  const auto* output = findOutput(*m_wayland, m_output);
+  const auto* output = m_wayland->findOutputByWl(m_output);
   if (output == nullptr || !output->hasUsableGeometry()) {
     return;
   }
@@ -1915,10 +1926,10 @@ void WindowSwitcher::positionPanel(Instance& instance, float screenW, float scre
     float right = 0.0F;
     float bottom = 0.0F;
     Node::transformedBounds(instance.panelBackground, left, top, right, bottom);
-    const int blurX = static_cast<int>(std::floor(left));
-    const int blurY = static_cast<int>(std::floor(top));
-    const int blurW = std::max(1, static_cast<int>(std::ceil(right) - std::floor(left)));
-    const int blurH = std::max(1, static_cast<int>(std::ceil(bottom) - std::floor(top)));
+    const int blurX = static_cast<int>(std::lround(left));
+    const int blurY = static_cast<int>(std::lround(top));
+    const int blurW = std::max(1, static_cast<int>(std::lround(right)) - blurX);
+    const int blurH = std::max(1, static_cast<int>(std::lround(bottom)) - blurY);
     auto strips =
         Surface::tessellateRoundedRect(blurX, blurY, blurW, blurH, Style::scaledRadiusXl(instance.uiLayoutScale));
     blurRects.insert(blurRects.end(), strips.begin(), strips.end());
@@ -1932,10 +1943,10 @@ void WindowSwitcher::positionPanel(Instance& instance, float screenW, float scre
     float right = 0.0F;
     float bottom = 0.0F;
     Node::transformedBounds(tile, left, top, right, bottom);
-    const int blurX = static_cast<int>(std::floor(left));
-    const int blurY = static_cast<int>(std::floor(top));
-    const int blurW = std::max(1, static_cast<int>(std::ceil(right) - std::floor(left)));
-    const int blurH = std::max(1, static_cast<int>(std::ceil(bottom) - std::floor(top)));
+    const int blurX = static_cast<int>(std::lround(left));
+    const int blurY = static_cast<int>(std::lround(top));
+    const int blurW = std::max(1, static_cast<int>(std::lround(right)) - blurX);
+    const int blurH = std::max(1, static_cast<int>(std::lround(bottom)) - blurY);
     if (layout.grid
         && (blurX >= viewport.x + viewport.width
             || blurY >= viewport.y + viewport.height
@@ -1965,10 +1976,10 @@ void WindowSwitcher::positionPanel(Instance& instance, float screenW, float scre
     float right = 0.0F;
     float bottom = 0.0F;
     Node::transformedBounds(instance.countBackground, left, top, right, bottom);
-    const int blurX = static_cast<int>(std::floor(left));
-    const int blurY = static_cast<int>(std::floor(top));
-    const int blurW = std::max(1, static_cast<int>(std::ceil(right) - std::floor(left)));
-    const int blurH = std::max(1, static_cast<int>(std::ceil(bottom) - std::floor(top)));
+    const int blurX = static_cast<int>(std::lround(left));
+    const int blurY = static_cast<int>(std::lround(top));
+    const int blurW = std::max(1, static_cast<int>(std::lround(right)) - blurX);
+    const int blurH = std::max(1, static_cast<int>(std::lround(bottom)) - blurY);
     auto strips = Surface::tessellateRoundedRect(blurX, blurY, blurW, blurH, Style::scaledRadiusMd(scale));
     blurRects.insert(blurRects.end(), strips.begin(), strips.end());
   }
