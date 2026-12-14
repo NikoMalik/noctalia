@@ -942,6 +942,8 @@
   },
   "notifications": {
     "actions": {
+      "annotate": "Annotate",
+      "delete": "Delete",
       "fallback": "Action",
       "open": "Open",
       "show-in-folder": "Show in folder"
@@ -978,7 +980,7 @@
       "calendar-google-connect-timeout": "Google authorization timed out. Start the connection again when you are ready to sign in.",
       "calendar-reminder-catchup-body": "{count} more events are starting soon.",
       "calendar-reminder-catchup-title": "More upcoming events",
-      "calendar-reminder-in": "Starts in {minutes} min · {time}",
+      "calendar-reminder-in-duration": "Starts in {duration} · {time}",
       "calendar-reminder-now": "Starts now · {time}",
       "calendar-reminder-open": "Open",
       "calendar-reminder-untitled": "Untitled event",
@@ -1717,6 +1719,10 @@
         }
       },
       "shell": {
+        "app-icon-source": {
+          "desktop": "Desktop Entry",
+          "window": "Window"
+        },
         "launcher-default-view": {
           "all": "All",
           "categories": "Categories",
@@ -1969,6 +1975,10 @@
         "app-icon-colorize": {
           "description": "Recolor application icons across the shell to match the active palette",
           "label": "Colorize App Icons"
+        },
+        "app-icon-source": {
+          "description": "Prefer window-provided artwork or the desktop entry's themed icon in the dock, taskbar, and window switcher",
+          "label": "App Icon Source"
         },
         "builtin-palette": {
           "description": "Choose a palette from the bundled catalog",
@@ -3718,6 +3728,10 @@
           "description": "Place the captured PNG on the clipboard selection",
           "label": "Copy to Clipboard"
         },
+        "screenshot-delete-clears-clipboard": {
+          "description": "Delete in the screenshot notification also removes the capture from the clipboard and its history",
+          "label": "Delete Clears Clipboard"
+        },
         "screenshot-directory": {
           "description": "Folder for saved screenshot files; leave empty to use the standard XDG Pictures directory",
           "label": "Output Directory",
@@ -4608,6 +4622,7 @@
         "text": "Text",
         "text-only": "Text Only",
         "time": "Time",
+        "while-playing": "While Playing",
         "workspace-label-centered": "Centered",
         "workspace-label-corner": "Corner",
         "workspace-label-inside": "Inside Pill"
